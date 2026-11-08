@@ -14,7 +14,7 @@ Optional features are off by default. Set the variable to `true` (locally in `.e
 | `CHECKOUT_EXPRESS` | Wallet buttons on the cart | `B2C_CARD_PAYMENTS` or `CHECKOUT_PAYPAL` (bank transfer doesn't count) and an express payment integration on the Checkout Application |
 | `CATALOG_SEARCH=product-search` | Search and category listings on the Product Search API | Product Search activated in Merchant Center |
 | `AI_PO_TO_CART` | Signed-in buyers read a purchase order (PDF or text) into quick order with Claude | `ANTHROPIC_API_KEY` (server only); also read at build time, so redeploy after changing it |
-| `DEMO_MODE` | One-click demo personas, demo banner, nightly reset | `DEMO_PASSWORD` (the value setup writes to `.env.demo`), `CRON_SECRET` for the reset; optional `DEMO_BUYER_EMAIL`, `DEMO_APPROVER_EMAIL`, `DEMO_ADMIN_EMAIL`. Only on a demo project |
+| `DEMO_MODE` | One-click demo personas, demo banner, nightly reset | `DEMO_PASSWORD` (the value setup writes to `.env.demo`), `CRON_SECRET` for the reset; scopes `manage_quote_requests`, `manage_staged_quotes`; optional `DEMO_BUYER_EMAIL`, `DEMO_APPROVER_EMAIL`, `DEMO_ADMIN_EMAIL`. Only on a demo project |
 
 Payment methods (`B2C_CARD_PAYMENTS`, `CHECKOUT_PAYPAL`, `B2C_BANK_TRANSFER`, and `CHECKOUT_BRAINTREE` for Braintree cards) are covered in [Commercetools Configuration](Commercetools-Configuration).
 

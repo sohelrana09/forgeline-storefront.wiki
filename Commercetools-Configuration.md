@@ -57,7 +57,7 @@ Create it without a template and tick these project-wide (the list lives in `src
 | `manage_key_value_documents` | Invitations, session revocation, redirects (Custom Objects) |
 | `manage_sessions` | Card payments through commercetools Checkout |
 | `manage_payments` | Payments for invoice and bank-transfer orders, and reading how an order was paid |
-| `manage_products` | Putting stock back after a cancelled order, the stock check before a card payment, and the product types behind filter labels. commercetools has no narrower scope for inventory |
+| `manage_products` | Putting stock back after a cancelled order, the stock check before a card payment, and the product types behind filter labels. commercetools has no narrower scope for inventory. With `RESTOCK_ON_CANCEL=false` (an ERP owns stock) tick `view_products` instead |
 
 Easy to get wrong: tick **View**, not Manage, for standalone prices, categories, stores, shipping methods and associate roles. Tick **Manage** for business units, or signed-in buyers can't load their company.
 
@@ -67,6 +67,7 @@ Optional features need extra scopes (see [Feature Flags](Feature-Flags)):
 |---|---|
 | `RECURRING_ORDERS` | `manage_recurring_orders`, `view_recurrence_policies` |
 | `REVIEWS` | `manage_reviews`, `view_states` |
+| `DEMO_MODE` | `manage_quote_requests`, `manage_staged_quotes` (the nightly reset deletes the personas' quote requests and staged quotes) |
 
 commercetools doesn't let you add scopes to an existing client: create a new one and swap the ID and secret.
 

@@ -4,7 +4,7 @@ Forgeline deploys to Vercel as a standard Next.js project. Any other Next.js hos
 
 ## 1. Create the project
 
-**Option A: Deploy button.** The README's "Deploy with Vercel" button copies the repository to your GitHub account, creates the Vercel project and asks for the commercetools clients, `SITE_URL` and `REVALIDATE_SECRET`. It does not ask for `SESSION_SECRET`: add it under Environment Variables and redeploy, or the production server refuses to start.
+**Option A: Deploy button.** The README's "Deploy with Vercel" button copies the repository to your GitHub account, creates the Vercel project and asks for the commercetools clients, `SITE_URL`, `SESSION_SECRET` and `REVALIDATE_SECRET`. Add `CRON_SECRET` and the recommended variables below afterwards, then redeploy.
 
 **Option B: Import.** Fork or push the repository to your GitHub account, then in Vercel: Add New → Project → Import the repository. Framework preset **Next.js**; leave the build command (`npm run build`), output and install settings at their defaults.
 
@@ -34,7 +34,7 @@ Production refuses to start without any of these (`Missing configuration: …` i
 | `CTP_AUTH_URL`, `CTP_API_URL` | Your region's URLs |
 | `CTP_CLIENT_ID`, `CTP_CLIENT_SECRET` | The runtime client (see [Commercetools Configuration](Commercetools-Configuration)) |
 | `CTP_STOREFRONT_CLIENT_ID`, `CTP_STOREFRONT_CLIENT_SECRET` | The storefront client |
-| `SESSION_SECRET` | At least 32 random characters (`openssl rand -hex 32`). A shorter one lets the server start, but every sign-in fails |
+| `SESSION_SECRET` | At least 32 random characters (`openssl rand -hex 32`). A shorter one (or a shorter `SESSION_SECRET_PREVIOUS`) also stops the server |
 | `SITE_URL` | The public address, for example `https://your-shop.vercel.app`. The build fails without it |
 | `SELLER_NAME`, `SELLER_ADDRESS`, `SELLER_VAT_ID`, `SELLER_EMAIL`, `SELLER_BANK_NAME`, `SELLER_IBAN`, `SELLER_BIC` | Only with `SITE_INDEXABLE=true`: the seller on invoices and bank-transfer instructions (`SELLER_ADDRESS` lines separated by `\|`). Without `SITE_INDEXABLE` demo values are used and a warning is logged |
 
@@ -67,7 +67,8 @@ The server starts without these, but logs a `config_degraded` line for each one 
 | `SESSION_SECRET_PREVIOUS`, `SESSION_ALLOW_LEGACY` | Rotating `SESSION_SECRET` without signing anyone out; migrating cookies from before it existed |
 | `PASSWORD_BREACH_CHECK=false` | Skips the check of new passwords against known breaches |
 | `UNPAID_ORDER_MAX_QUANTITY` | Size cap on a guest's bank-transfer order (default 100) |
-| `RESTOCK_ON_CANCEL=false` | When an ERP owns stock: cancelled orders don't add it back |
+| `RESTOCK_ON_CANCEL=false` | When an ERP owns stock: cancelled orders don't add it back, and the runtime client needs `view_products` instead of `manage_products` |
+| `NEXT_PUBLIC_PRODUCT_IMAGES_URL` | Your project's folder on the commercetools image CDN (see Images below) |
 | `TRUSTED_PROXY=false` | When no proxy sets the client's address (rate limits then ignore it) |
 | `SELLER_PAYMENT_TERMS_DAYS` | Invoice payment terms (default 30) |
 | `IMAGES_UNOPTIMIZED=true` | Bypasses `/_next/image` when the image optimizer quota runs out |
@@ -80,11 +81,11 @@ The server starts without these, but logs a `config_degraded` line for each one 
 
 ### Build-time variables
 
-These are read during `next build`, so changing them needs a redeploy (with "Use existing build cache" off if in doubt): `SITE_URL`, `SITE_INDEXABLE`, `IMAGES_UNOPTIMIZED`, `NEXT_PUBLIC_*`, `SANITY_WEBHOOK_CONFIGURED`, `NEXT_SANITY_PROJECT_ID` (allowed image host), `STUDIO_URL` (security headers) and `AI_PO_TO_CART` (upload size limit).
+These are read during `next build`, so changing them needs a redeploy (with "Use existing build cache" off if in doubt): `SITE_URL`, `SITE_INDEXABLE`, `IMAGES_UNOPTIMIZED`, `NEXT_PUBLIC_*`, `SANITY_WEBHOOK_CONFIGURED`, `NEXT_PUBLIC_PRODUCT_IMAGES_URL` and `NEXT_SANITY_PROJECT_ID` (allowed image hosts), `STUDIO_URL` (security headers) and `AI_PO_TO_CART` (upload size limit).
 
 ### Images
 
-The image optimizer only accepts the hosts listed in `next.config.ts` (`images.remotePatterns`): the sample data's bucket, one commercetools image CDN folder and your Sanity project's folder. With your own project, add your commercetools image host and project folder there, or your product images won't load.
+The image optimizer only accepts the sample data's bucket, your project's folder on the commercetools image CDN and your Sanity project's folder. Product images you upload in Merchant Center need `NEXT_PUBLIC_PRODUCT_IMAGES_URL`: copy the start of any uploaded image's URL up to and including the folder id, for example `https://images.us-east-2.aws.commercetools.com/<folder id>/`. Unset, it is the demo project's folder, so your own uploads won't load. A value that isn't an https URL with a folder stops the build.
 
 ## 4. Cron jobs
 

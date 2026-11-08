@@ -3,7 +3,7 @@
 | Symptom | Cause and fix |
 |---|---|
 | `next build` fails asking for `SITE_URL` | Set `SITE_URL` to the public address (locally `http://localhost:3000`) |
-| Production server refuses to start with `Missing configuration: …` | The variables named are missing: any of the required ones in [Vercel Configuration](Vercel-Configuration) (often `SESSION_SECRET`, at least 32 random characters), or the `SELLER_*` details once `SITE_INDEXABLE=true` |
+| Production server refuses to start with `Missing configuration: …` | The variables named are missing: any of the required ones in [Vercel Configuration](Vercel-Configuration) (often `SESSION_SECRET`, which needs at least 32 random characters), or the `SELLER_*` details once `SITE_INDEXABLE=true` |
 | `config_degraded` lines at every start | The server runs, but something is weaker than it looks; the line names the variable (Redis, Resend, `CRON_SECRET`, `ORDER_EVENTS_SECRET`, `REVALIDATE_SECRET`, `BANK_TRANSFER_EXPIRY_DAYS`, payment switches, demo seller details) |
 | 403 `insufficient_scope` in the logs | The runtime client lacks the named scope. Scopes can't be added to a client: create a new one and swap the ID and secret. `npm run setup -- --check` lists what's missing |
 | Signed-in buyers see no company, or account pages fail | The runtime client needs **Manage** business units, or the unit's store is missing from `STORE_PRICING` |
@@ -19,7 +19,7 @@
 | Payment step says ordering isn't available | No payment switch is on; see [Commercetools Configuration](Commercetools-Configuration), section 6 |
 | No emails arrive | Set `RESEND_API_KEY` and `MAIL_FROM`; in development they are printed to the server log |
 | Images stop loading on Vercel | Image optimizer quota; set `IMAGES_UNOPTIMIZED=true` and redeploy |
-| Your own product images never load | Their host isn't allowed in `images.remotePatterns` in `next.config.ts`; add your commercetools image host and project folder, then redeploy |
+| Your own product images never load | Set `NEXT_PUBLIC_PRODUCT_IMAGES_URL` to your project's folder on the commercetools image CDN (see [Vercel Configuration](Vercel-Configuration)), then redeploy |
 | Pages are slow from your laptop | commercetools is a few hundred ms away outside its region; on Vercel in the matching region it is a few ms |
 | Client components stop working after moving files | Stale cache: stop the dev server, `rm -rf .next`, start again |
 | Site not in Google | `SITE_INDEXABLE=true` is needed (build time), then redeploy. Set the `SELLER_*` details first, or the server won't start |
