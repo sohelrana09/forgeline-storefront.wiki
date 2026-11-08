@@ -21,7 +21,8 @@ Forgeline is an open-source B2B and B2C storefront for **commercetools Composabl
 Browser ──> Next.js 16 on Vercel (Server Components, Server Actions)
               │
               ├─ runtime API client (server only) ──> catalog, prices, business units, orders
-              └─ customer token (per sign-in, narrowed scopes) ──> my carts, orders, quotes, lists
+              ├─ customer token (per sign-in, narrowed scopes) ──> my carts, orders, quotes, lists
+              └─ guest token (anonymous, B2C store only) ──> the guest's cart
                                      │
                                      v
                      commercetools Composable Commerce
@@ -30,10 +31,10 @@ Browser ──> Next.js 16 on Vercel (Server Components, Server Actions)
 - No commercetools credentials ever reach the browser.
 - Each signed-in customer gets their own token, limited to their own resources in the stores they buy from.
 - Catalog pages are cached shells served from the CDN; each visitor's prices and cart stream in behind them.
-- Optional extras: Sanity for content pages and a blog, Upstash Redis for shared rate limits, Resend for email, commercetools Checkout for card payments.
+- Optional extras: Sanity for content pages and a blog, Upstash Redis for shared rate limits, Resend for email, commercetools Checkout for card payments, Claude for reading purchase orders, OpenTelemetry for tracing, Google Tag Manager for analytics.
 
 ## What you need
 
-- Node.js 24 with npm 11 (the repository's `.nvmrc` pins it)
+- Node.js 24, which ships with npm 11 (the repository's `.nvmrc` pins Node 24)
 - A commercetools project (a free trial works), ideally with the **B2B sample data** loaded
 - A GitHub account and a Vercel account for deployment

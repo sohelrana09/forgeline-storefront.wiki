@@ -18,22 +18,27 @@ Forgeline uses up to three API clients. Each holds only what its job needs.
 |---|---|---|---|
 | **Runtime** | `CTP_CLIENT_ID`, `CTP_CLIENT_SECRET`, `CTP_SCOPES` | The running shop, server side | `.env` and Vercel |
 | **Storefront** | `CTP_STOREFRONT_CLIENT_ID`, `CTP_STOREFRONT_CLIENT_SECRET` | Customer sign-in and guest carts | `.env` and Vercel |
-| **Admin** | `CTP_ADMIN_CLIENT_ID`, `CTP_ADMIN_CLIENT_SECRET` | `npm run setup` and the `ct:*` scripts | `.env` on your machine only, never in Vercel |
+| **Admin** | `CTP_ADMIN_CLIENT_ID`, `CTP_ADMIN_CLIENT_SECRET` (optional `CTP_ADMIN_SCOPES`; without it the token gets all of the client's scopes) | `npm run setup` and the `ct:*` scripts | `.env` on your machine only, never in Vercel |
 
 To get started, one admin client in `CTP_CLIENT_*` runs everything (with `CTP_SCOPES=manage_project:<project key>`). Before going live, give the shop its own runtime client.
 
 ### Storefront client
 
-Create it without a template. In the scope form, use **"Add scopes for store(s)"** and tick these **for every store the shop sells from**:
+`npm run setup` creates it for you when your admin client may create API clients. By hand: create it without a template and tick these.
+
+Project-wide:
 
 - `manage_my_profile`
-- `manage_my_orders`
 - `manage_my_quote_requests`
 - `manage_my_quotes`
-- `manage_my_shopping_lists`
 - `create_anonymous_token`
 
-Never reuse the admin client for this. Forgeline always asks for a narrowed token per customer, so a customer's token only reaches their own stores.
+Under **"Add scopes for store(s)"**, **for every store the shop sells from** (every business unit's store, plus `default-store`):
+
+- `manage_my_orders`
+- `manage_my_shopping_lists`
+
+Never reuse the admin client for this. Forgeline always asks for a narrowed token per customer, so a customer's token only reaches their own stores: at sign-in the first token covers `default-store` only, and a business buyer's is swapped for one with the stores of their units. Guests get an anonymous token with `manage_my_orders` in `default-store` only.
 
 ### Runtime client (before going live)
 
@@ -45,14 +50,14 @@ Create it without a template and tick these project-wide (the list lives in `src
 | `view_categories`, `view_stores`, `view_shipping_methods` | Menu, each unit's store and channel, delivery methods |
 | `view_associate_roles`, `manage_business_units` | Company area: roles, users, invitations |
 | `manage_customers` | Email confirmation, password reset, colleagues' names |
-| `manage_orders` | Company orders, approvals, checkout |
+| `manage_orders` | Carts (as associate and for checkout), company orders, approvals, checkout, and after-order processing (order numbers, cancellations) |
 | `manage_quotes` | Quote renegotiation |
 | `manage_approval_flows`, `manage_approval_rules` | Approvals and approval rules |
 | `manage_shopping_lists` | Company-shared purchase lists |
 | `manage_key_value_documents` | Invitations, session revocation, redirects (Custom Objects) |
 | `manage_sessions` | Card payments through commercetools Checkout |
 | `manage_payments` | Payments for invoice and bank-transfer orders, and reading how an order was paid |
-| `manage_products` | Putting stock back after a cancelled order |
+| `manage_products` | Putting stock back after a cancelled order, the stock check before a card payment, and the product types behind filter labels. commercetools has no narrower scope for inventory |
 
 Easy to get wrong: tick **View**, not Manage, for standalone prices, categories, stores, shipping methods and associate roles. Tick **Manage** for business units, or signed-in buyers can't load their company.
 
@@ -90,27 +95,30 @@ The sample stores have no countries set, so the store → currency and country m
 
 ## 5. One-off data setup per feature
 
-All are dry runs without `--yes` and safe to run twice.
+All are safe to run twice. Most are dry runs without `--yes`; `ct:seed-approval-rules`, `ct:seed-buyers` and `ct:seed-associates` write at once.
 
 | Command | Needed for |
 |---|---|
 | `npm run ct:seed-list-permissions -- --yes` | Company-shared purchase lists (adds permissions to the buyer and admin roles) |
-| `npm run ct:seed-approval-rules` | A demo approval rule |
+| `npm run ct:seed-approval-rules [-- --bu <unit> --threshold 10000 --inactive]` | A demo approval rule (default: orders over €10,000 in the Spanish unit) |
 | `npm run ct:order-approval-type -- --yes` | The order Type for approval status, procurement fields and shared carts |
 | `npm run ct:seed-cart-review-permissions -- --yes` | Shared carts (approver may review and order a colleague's cart) |
 | `npm run ct:review-states -- --yes` | Product reviews (needs `manage_states` on the admin client) |
-| `npm run ct:punchout -- --unit <key> --customer <email> --identity <id> --return-host <host>` | A PunchOut connection |
+| `PUNCHOUT_SHARED_SECRET=… npm run ct:punchout -- --unit <key> --customer <email> --identity <id> --return-host <host> --yes` | A PunchOut connection (the secret, at least 16 characters, is needed for a new connection; `--return-host` is the buyer's procurement system) |
 | `npm run ct:product-selections -- --key <k> --name "<n>" --skus a,b --store <s> --yes` | Company assortments (needs `manage_product_selections`, `manage_stores`) |
 | `npm run ct:tier-prices -- --yes` | Quantity-break price demo |
-| `npm run ct:seed-buyers` / `npm run ct:seed-associates -- --force` | Demo password on the sample users |
+| `npm run ct:seed-buyers -- --force` / `npm run ct:seed-associates -- --force` | Demo password from `.env.demo` on the sample buyers (`seed-associates`: also approvers and admins). Without `--force` they refuse any project but the original demo project |
 
-## 6. Card payments (commercetools Checkout)
+## 6. Payments for consumers and guests
 
-Business buyers order on invoice with a PO number; no setup needed. For consumers and guests:
+Business buyers order on invoice with a PO number; no setup needed. Consumers and guests pay with the methods you switch on (each is off unless set to `true`; note that the `.env` setup copies from `.env.example` has `B2C_BANK_TRANSFER=true`):
 
-1. Merchant Center: turn on **Checkout**, install a payment **Connector** (for example the Braintree one), create a **Payment Only** Application and add the payment integration.
-2. Set `CTP_CHECKOUT_APPLICATION_KEY` and switch methods on: `B2C_CARD_PAYMENTS=true`, `CHECKOUT_PAYPAL=true`, `B2C_BANK_TRANSFER=true` (and `CHECKOUT_BRAINTREE=true` when cards run on Braintree).
-3. Optional: `npm run ct:order-subscription -- --eventbridge <aws-account-id> --yes` sends order and payment messages to `/api/order-events` (`ORDER_EVENTS_SECRET`).
+- **Bank transfer** (`B2C_BANK_TRANSFER=true`): needs no Checkout. Set `BANK_TRANSFER_EXPIRY_DAYS` too, or unpaid orders hold their stock until someone cancels them (production logs a warning at start).
+- **Card and PayPal through commercetools Checkout:**
+  1. Merchant Center: turn on **Checkout**, install a payment **Connector** (for example the Braintree one), create a **Payment Only** Application and add the payment integration.
+  2. Set `CTP_CHECKOUT_APPLICATION_KEY` (default `ironline-payment`) and switch methods on: `B2C_CARD_PAYMENTS=true`, `CHECKOUT_PAYPAL=true` (and `CHECKOUT_BRAINTREE=true` when cards run on Braintree).
+
+Optional: `npm run ct:order-subscription -- --eventbridge <aws-account-id> --yes` sends order and payment messages to `/api/order-events` (`ORDER_EVENTS_SECRET`). It uses Messages, so switch on **Messages** in Project settings first.
 
 With no payment switch on, the payment step says ordering isn't available. Full steps: `docs/checkout-setup.md` in the repository.
 
@@ -120,7 +128,7 @@ Product Projection Search and the Product Search API are **off** in a new projec
 
 ## 8. Cache refresh after catalog changes (optional)
 
-Without anything extra, price and product changes show within 15 minutes. To refresh at once:
+Without anything extra, cached data refreshes by its lifetime: prices and products within 15 minutes, categories, stores and business units within an hour, the in-memory search index within 5 minutes per server instance, and Sanity content within a minute (an hour once `SANITY_WEBHOOK_CONFIGURED=true`). To refresh at once:
 
 ```bash
 npm run ct:revalidate -- --url https://your-shop.vercel.app --scope catalog
